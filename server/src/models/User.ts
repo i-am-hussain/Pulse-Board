@@ -1,4 +1,4 @@
-import mongoose, { Schema, type Model, type Types } from 'mongoose';
+import mongoose, { Schema, type Model, type Types } from "mongoose";
 
 export interface UserDoc {
   _id: Types.ObjectId;
@@ -12,11 +12,19 @@ export interface UserDoc {
 const userSchema = new Schema<UserDoc>(
   {
     name: { type: String, required: true, trim: true, maxlength: 80 },
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true,
+    },
     passwordHash: { type: String, required: true, select: false },
   },
-  { timestamps: true, collection: 'users' },
+  { timestamps: true, collection: "users" },
 );
 
 export const User: Model<UserDoc> =
-  (mongoose.models.User as Model<UserDoc>) || mongoose.model<UserDoc>('User', userSchema);
+  (mongoose.models.User as Model<UserDoc>) ||
+  mongoose.model<UserDoc>("User", userSchema);

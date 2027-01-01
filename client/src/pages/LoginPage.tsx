@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ApiError, api } from '../lib/api.ts';
-import { useAuth } from '../context/AuthContext.tsx';
-import { ErrorBanner, Field, LoadingState } from '../components/ui.tsx';
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { ApiError, api } from "../lib/api.ts";
+import { useAuth } from "../context/AuthContext.tsx";
+import { ErrorBanner, Field, LoadingState } from "../components/ui.tsx";
 
 interface DemoInfo {
   enabled: boolean;
@@ -15,17 +15,17 @@ export function LoginPage() {
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [demo, setDemo] = useState<DemoInfo | null>(null);
 
-  const from = (location.state as { from?: string } | null)?.from ?? '/app';
+  const from = (location.state as { from?: string } | null)?.from ?? "/app";
 
   useEffect(() => {
     let cancelled = false;
-    api<DemoInfo>('/auth/demo-info')
+    api<DemoInfo>("/auth/demo-info")
       .then((info) => {
         if (!cancelled) setDemo(info);
       })
@@ -52,7 +52,7 @@ export function LoginPage() {
       await login({ email, password });
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Sign in failed');
+      setError(err instanceof ApiError ? err.message : "Sign in failed");
     } finally {
       setSubmitting(false);
     }
@@ -68,7 +68,10 @@ export function LoginPage() {
           <span>Pulseboard</span>
         </div>
         <h1>Sign in</h1>
-        <p className="page-description">Coordinate incidents and publish a clear status page for your customers.</p>
+        <p className="page-description">
+          Coordinate incidents and publish a clear status page for your
+          customers.
+        </p>
 
         {error ? <ErrorBanner message={error} /> : null}
 
@@ -93,8 +96,12 @@ export function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </Field>
-          <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-            {submitting ? 'Signing in…' : 'Sign in'}
+          <button
+            type="submit"
+            className="btn btn-primary btn-block"
+            disabled={submitting}
+          >
+            {submitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
 
@@ -106,9 +113,10 @@ export function LoginPage() {
           <div className="demo-box">
             <strong>Demo accounts (development only)</strong>
             <p>
-              After you run <code>npm run seed</code>, sign in with{' '}
-              {demo.roles.map((r) => `${r}@${demo.emailDomain}`).join(', ')}. The password is in your{' '}
-              <code>.env</code> as <code>DEMO_PASSWORD</code> (default <code>DemoPassw0rd!</code>).
+              After you run <code>npm run seed</code>, sign in with{" "}
+              {demo.roles.map((r) => `${r}@${demo.emailDomain}`).join(", ")}.
+              The password is in your <code>.env</code> as{" "}
+              <code>DEMO_PASSWORD</code> (default <code>DemoPassw0rd!</code>).
             </p>
           </div>
         ) : null}

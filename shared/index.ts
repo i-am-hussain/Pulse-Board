@@ -1,31 +1,40 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 // ---------- Enums ----------
-export const ROLES = ['owner', 'admin', 'responder', 'viewer'] as const;
+export const ROLES = ["owner", "admin", "responder", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const SERVICE_STATUSES = [
-  'operational',
-  'degraded',
-  'partial_outage',
-  'major_outage',
-  'maintenance',
+  "operational",
+  "degraded",
+  "partial_outage",
+  "major_outage",
+  "maintenance",
 ] as const;
 export type ServiceStatus = (typeof SERVICE_STATUSES)[number];
 
-export const INCIDENT_SEVERITIES = ['minor', 'major', 'critical'] as const;
+export const INCIDENT_SEVERITIES = ["minor", "major", "critical"] as const;
 export type IncidentSeverity = (typeof INCIDENT_SEVERITIES)[number];
 
-export const INCIDENT_STATUSES = ['investigating', 'identified', 'monitoring', 'resolved'] as const;
+export const INCIDENT_STATUSES = [
+  "investigating",
+  "identified",
+  "monitoring",
+  "resolved",
+] as const;
 export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
 
-export const UPDATE_VISIBILITIES = ['public', 'internal'] as const;
+export const UPDATE_VISIBILITIES = ["public", "internal"] as const;
 export type UpdateVisibility = (typeof UPDATE_VISIBILITIES)[number];
 
 // Ordered lifecycle. Forward-only transitions are valid.
-export const INCIDENT_LIFECYCLE_ORDER: readonly IncidentStatus[] = INCIDENT_STATUSES;
+export const INCIDENT_LIFECYCLE_ORDER: readonly IncidentStatus[] =
+  INCIDENT_STATUSES;
 
-export function isValidTransition(from: IncidentStatus, to: IncidentStatus): boolean {
+export function isValidTransition(
+  from: IncidentStatus,
+  to: IncidentStatus,
+): boolean {
   if (from === to) return false;
   const a = INCIDENT_LIFECYCLE_ORDER.indexOf(from);
   const b = INCIDENT_LIFECYCLE_ORDER.indexOf(to);
@@ -34,9 +43,17 @@ export function isValidTransition(from: IncidentStatus, to: IncidentStatus): boo
 }
 
 // ---------- Role helpers (shared by client and server) ----------
-const ROLE_RANK: Record<Role, number> = { viewer: 1, responder: 2, admin: 3, owner: 4 };
+const ROLE_RANK: Record<Role, number> = {
+  viewer: 1,
+  responder: 2,
+  admin: 3,
+  owner: 4,
+};
 
-export function hasRole(actual: Role | undefined | null, required: Role): boolean {
+export function hasRole(
+  actual: Role | undefined | null,
+  required: Role,
+): boolean {
   if (!actual) return false;
   return ROLE_RANK[actual] >= ROLE_RANK[required];
 }
@@ -46,53 +63,67 @@ const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .email('Enter a valid email address')
+  .email("Enter a valid email address")
   .max(254);
 
 const passwordSchema = z
   .string()
-  .min(10, 'Password must be at least 10 characters')
-  .max(200, 'Password is too long');
+  .min(10, "Password must be at least 10 characters")
+  .max(200, "Password is too long");
 
-const nameSchema = z.string().trim().min(1, 'Name is required').max(80);
-const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
+const nameSchema = z.string().trim().min(1, "Name is required").max(80);
+const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
 
 export const slugSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(3, 'Slug must be at least 3 characters')
-  .max(50, 'Slug is too long')
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens');
+  .min(3, "Slug must be at least 3 characters")
+  .max(50, "Slug is too long")
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    "Use lowercase letters, numbers and single hyphens",
+  );
 
 export const registerSchema = z.object({
   name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
-  workspaceName: z.string().trim().min(2, 'Workspace name is too short').max(80),
+  workspaceName: z
+    .string()
+    .trim()
+    .min(2, "Workspace name is too short")
+    .max(80),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, 'Password is required').max(200),
+  password: z.string().min(1, "Password is required").max(200),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const updateWorkspaceSchema = z
   .object({
-    name: z.string().trim().min(2, 'Workspace name is too short').max(80).optional(),
+    name: z
+      .string()
+      .trim()
+      .min(2, "Workspace name is too short")
+      .max(80)
+      .optional(),
     slug: slugSchema.optional(),
     publicStatusEnabled: z.boolean().optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, { message: 'Provide at least one field to update' });
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "Provide at least one field to update",
+  });
 
 export const createServiceSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(80),
-  description: z.string().trim().max(280).optional().default(''),
+  name: z.string().trim().min(1, "Name is required").max(80),
+  description: z.string().trim().max(280).optional().default(""),
   displayOrder: z.number().int().min(0).max(10000).optional().default(0),
   isPublic: z.boolean().optional().default(true),
-  status: z.enum(SERVICE_STATUSES).optional().default('operational'),
+  status: z.enum(SERVICE_STATUSES).optional().default("operational"),
 });
 export type CreateServiceInput = z.infer<typeof createServiceSchema>;
 
@@ -104,11 +135,13 @@ export const updateServiceSchema = z
     isPublic: z.boolean().optional(),
     status: z.enum(SERVICE_STATUSES).optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, { message: 'Provide at least one field to update' });
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "Provide at least one field to update",
+  });
 
 export const createIncidentSchema = z.object({
-  title: z.string().trim().min(3, 'Title is too short').max(140),
-  summary: z.string().trim().min(3, 'Summary is too short').max(2000),
+  title: z.string().trim().min(3, "Title is too short").max(140),
+  summary: z.string().trim().min(3, "Summary is too short").max(2000),
   severity: z.enum(INCIDENT_SEVERITIES),
   serviceIds: z.array(objectIdSchema).max(50).optional().default([]),
   isPublic: z.boolean().optional().default(true),
@@ -124,11 +157,13 @@ export const updateIncidentSchema = z
     serviceIds: z.array(objectIdSchema).max(50).optional(),
     isPublic: z.boolean().optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, { message: 'Provide at least one field to update' });
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "Provide at least one field to update",
+  });
 
 export const createUpdateSchema = z.object({
-  message: z.string().trim().min(2, 'Message is too short').max(2000),
-  visibility: z.enum(UPDATE_VISIBILITIES).default('public'),
+  message: z.string().trim().min(2, "Message is too short").max(2000),
+  visibility: z.enum(UPDATE_VISIBILITIES).default("public"),
   status: z.enum(INCIDENT_STATUSES).optional(),
 });
 export type CreateUpdateInput = z.infer<typeof createUpdateSchema>;
@@ -299,13 +334,14 @@ export interface Paginated<T> {
 
 // ---------- Socket event names ----------
 export interface WorkspaceSocketPayloads {
-  'service:created': ServiceDTO;
-  'service:updated': ServiceDTO;
-  'service:archived': ServiceDTO;
-  'incident:created': IncidentDTO;
-  'incident:updated': IncidentDetailDTO;
-  'incident:update:added': { incidentId: string; update: IncidentUpdateDTO };
+  "service:created": ServiceDTO;
+  "service:updated": ServiceDTO;
+  "service:archived": ServiceDTO;
+  "incident:created": IncidentDTO;
+  "incident:updated": IncidentDetailDTO;
+  "incident:update:added": { incidentId: string; update: IncidentUpdateDTO };
 }
 
-export const WORKSPACE_ROOM = (workspaceId: string) => `workspace:${workspaceId}`;
+export const WORKSPACE_ROOM = (workspaceId: string) =>
+  `workspace:${workspaceId}`;
 export const PUBLIC_ROOM = (slug: string) => `public:${slug}`;

@@ -1,10 +1,10 @@
-import mongoose, { Schema, type Model, type Types } from 'mongoose';
+import mongoose, { Schema, type Model, type Types } from "mongoose";
 import {
   INCIDENT_STATUSES,
   UPDATE_VISIBILITIES,
   type IncidentStatus,
   type UpdateVisibility,
-} from '../../../shared/index.ts';
+} from "../../../shared/index.ts";
 
 export interface IncidentUpdateDoc {
   _id: Types.ObjectId;
@@ -19,11 +19,19 @@ export interface IncidentUpdateDoc {
 
 const updateSchema = new Schema<IncidentUpdateDoc>(
   {
-    workspaceId: { type: Schema.Types.ObjectId, ref: 'Workspace', required: true },
-    incidentId: { type: Schema.Types.ObjectId, ref: 'Incident', required: true },
-    authorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    workspaceId: {
+      type: Schema.Types.ObjectId,
+      ref: "Workspace",
+      required: true,
+    },
+    incidentId: {
+      type: Schema.Types.ObjectId,
+      ref: "Incident",
+      required: true,
+    },
+    authorId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     message: { type: String, required: true, trim: true, maxlength: 2000 },
-    visibility: { type: String, enum: UPDATE_VISIBILITIES, default: 'public' },
+    visibility: { type: String, enum: UPDATE_VISIBILITIES, default: "public" },
     statusChange: {
       type: new Schema(
         {
@@ -35,7 +43,10 @@ const updateSchema = new Schema<IncidentUpdateDoc>(
       default: null,
     },
   },
-  { timestamps: { createdAt: true, updatedAt: false }, collection: 'incident_updates' },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+    collection: "incident_updates",
+  },
 );
 
 updateSchema.index({ incidentId: 1, createdAt: 1 });
@@ -44,4 +55,4 @@ updateSchema.index({ workspaceId: 1, createdAt: -1 });
 
 export const IncidentUpdate: Model<IncidentUpdateDoc> =
   (mongoose.models.IncidentUpdate as Model<IncidentUpdateDoc>) ||
-  mongoose.model<IncidentUpdateDoc>('IncidentUpdate', updateSchema);
+  mongoose.model<IncidentUpdateDoc>("IncidentUpdate", updateSchema);

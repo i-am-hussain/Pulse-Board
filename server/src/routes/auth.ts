@@ -1,43 +1,48 @@
-import crypto from 'node:crypto';
-import bcrypt from 'bcryptjs';
-import { Router, type Request, type Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
-import { loginSchema, registerSchema, type Role } from '../../../shared/index.ts';
-import { Membership, User, Workspace } from '../models/index.ts';
-import { recordAudit } from '../models/audit.ts';
-import { AppError, asyncHandler } from '../lib/errors.ts';
-import { toUserDTO, toWorkspaceDTO } from '../lib/serialize.ts';
+import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
+import { Router, type Request, type Response } from "express";
+import { rateLimit } from "express-rate-limit";
+import {
+  loginSchema,
+  registerSchema,
+  type Role,
+} from "../../../shared/index.ts";
+import { Membership, User, Workspace } from "../models/index.ts";
+import { recordAudit } from "../models/audit.ts";
+import { AppError, asyncHandler } from "../lib/errors.ts";
+import { toUserDTO, toWorkspaceDTO } from "../lib/serialize.ts";
 import {
   SESSION_COOKIE,
   clearSessionCookies,
   createSession,
   hashToken,
   requireAuth,
-} from '../lib/session.ts';
-import { validate } from '../lib/validate.ts';
-import { env } from '../config/env.ts';
+} from "../lib/session.ts";
+import { validate } from "../lib/validate.ts";
+import { env } from "../config/env.ts";
 
 const BCRYPT_ROUNDS = 12;
 
 // Dummy hash so failed logins for unknown emails take similar time.
-const DUMMY_HASH = bcrypt.hashSync('not-a-real-password-0000', BCRYPT_ROUNDS);
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password-0000", BCRYPT_ROUNDS);
 
 export const authRouter = Router();
 
 function makeSlugBase(name: string): string {
   const base = name
     .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 40);
-  return base.length >= 3 ? base : `team-${base}`.replace(/-+$/g, '') || 'team';
+  return base.length >= 3 ? base : `team-${base}`.replace(/-+$/g, "") || "team";
 }
 
 async function createUniqueWorkspace(name: string) {
   const base = makeSlugBase(name);
   for (let attempt = 0; attempt < 8; attempt++) {
-    const slug = attempt === 0 ? base : `${base}-${crypto.randomBytes(2).toString('hex')}`;
+    const slug =
+      attempt === 0 ? base : `${base}-${crypto.randomBytes(2).toString("hex")}`;
     const exists = await Workspace.exists({ slug });
     if (exists) continue;
     try {
@@ -47,11 +52,13 @@ async function createUniqueWorkspace(name: string) {
       throw err;
     }
   }
-  throw new AppError(500, 'INTERNAL_ERROR', 'Could not create a workspace');
+  throw new AppError(500, "INTERNAL_ERROR", "Could not create a workspace");
 }
 
 async function currentWorkspaceFor(userId: string) {
-  const membership = await Membership.findOne({ userId }).sort({ createdAt: 1 });
+  const membership = await Membership.findOne({ userId }).sort({
+    createdAt: 1,
+  });
   if (!membership) return null;
   const workspace = await Workspace.findById(membership.workspaceId);
   if (!workspace) return null;
@@ -61,19 +68,22 @@ async function currentWorkspaceFor(userId: string) {
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
-  standardHeaders: 'draft-7',
+  standardHeaders: "draft-7",
   legacyHeaders: false,
   handler: (_req, res) => {
     res.status(429).json({
-      error: { code: 'RATE_LIMITED', message: 'Too many attempts. Try again in a few minutes.' },
+      error: {
+        code: "RATE_LIMITED",
+        message: "Too many attempts. Try again in a few minutes.",
+      },
     });
   },
 });
 
 authRouter.post(
-  '/register',
+  "/register",
   loginLimiter,
-  validate('body', registerSchema),
+  validate("body", registerSchema),
   asyncHandler(async (req: Request, res: Response) => {
     const { name, email, password, workspaceName } = req.body as {
       name: string;
@@ -84,7 +94,11 @@ authRouter.post(
 
     const existing = await User.findOne({ email });
     if (existing) {
-      throw new AppError(409, 'EMAIL_IN_USE', 'An account with this email already exists');
+      throw new AppError(
+        409,
+        "EMAIL_IN_USE",
+        "An account with this email already exists",
+      );
     }
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
@@ -93,7 +107,7 @@ authRouter.post(
     const membership = await Membership.create({
       userId: user._id,
       workspaceId: workspace._id,
-      role: 'owner' satisfies Role,
+      role: "owner" satisfies Role,
     });
 
     const { csrfToken } = await createSession(user._id.toString(), res);
@@ -101,8 +115,8 @@ authRouter.post(
     await recordAudit({
       workspaceId: workspace._id,
       actorId: user._id,
-      action: 'workspace.created',
-      entityType: 'workspace',
+      action: "workspace.created",
+      entityType: "workspace",
       entityId: workspace._id.toString(),
       metadata: { name: workspace.name, slug: workspace.slug },
     });
@@ -118,17 +132,23 @@ authRouter.post(
 );
 
 authRouter.post(
-  '/login',
+  "/login",
   loginLimiter,
-  validate('body', loginSchema),
+  validate("body", loginSchema),
   asyncHandler(async (req: Request, res: Response) => {
     const { email, password } = req.body as { email: string; password: string };
 
-    const user = await User.findOne({ email }).select('+passwordHash');
+    const user = await User.findOne({ email }).select("+passwordHash");
     // Always run a bcrypt compare so the timing does not reveal whether the email exists.
-    const ok = user ? await bcrypt.compare(password, user.passwordHash) : await bcrypt.compare(password, DUMMY_HASH);
+    const ok = user
+      ? await bcrypt.compare(password, user.passwordHash)
+      : await bcrypt.compare(password, DUMMY_HASH);
     if (!user || !ok) {
-      throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+      throw new AppError(
+        401,
+        "INVALID_CREDENTIALS",
+        "Invalid email or password",
+      );
     }
 
     const { csrfToken } = await createSession(user._id.toString(), res);
@@ -137,7 +157,9 @@ authRouter.post(
     res.json({
       data: {
         user: toUserDTO(user),
-        workspace: current ? toWorkspaceDTO(current.workspace, current.membership.role) : null,
+        workspace: current
+          ? toWorkspaceDTO(current.workspace, current.membership.role)
+          : null,
         csrfToken,
       },
     });
@@ -145,11 +167,15 @@ authRouter.post(
 );
 
 authRouter.post(
-  '/logout',
+  "/logout",
   asyncHandler(async (req: Request, res: Response) => {
-    const token = (req.cookies as Record<string, string> | undefined)?.[SESSION_COOKIE];
+    const token = (req.cookies as Record<string, string> | undefined)?.[
+      SESSION_COOKIE
+    ];
     if (token) {
-      await (await import('../models/index.ts')).Session.deleteOne({ tokenHash: hashToken(token) });
+      await (
+        await import("../models/index.ts")
+      ).Session.deleteOne({ tokenHash: hashToken(token) });
     }
     clearSessionCookies(res);
     res.json({ data: { ok: true } });
@@ -157,7 +183,7 @@ authRouter.post(
 );
 
 authRouter.get(
-  '/me',
+  "/me",
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
     const auth = req.auth!;
@@ -165,7 +191,9 @@ authRouter.get(
     res.json({
       data: {
         user: toUserDTO(auth.user),
-        workspace: current ? toWorkspaceDTO(current.workspace, current.membership.role) : null,
+        workspace: current
+          ? toWorkspaceDTO(current.workspace, current.membership.role)
+          : null,
         csrfToken: auth.session.csrfToken,
       },
     });
@@ -173,17 +201,19 @@ authRouter.get(
 );
 
 // Expose demo hint only in non-production environments. Never contains real secrets.
-authRouter.get('/demo-info', (_req: Request, res: Response) => {
+authRouter.get("/demo-info", (_req: Request, res: Response) => {
   if (env.isProduction) {
-    res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
+    res
+      .status(404)
+      .json({ error: { code: "NOT_FOUND", message: "Route not found" } });
     return;
   }
   res.json({
     data: {
       enabled: true,
       emailDomain: env.DEMO_EMAIL_DOMAIN,
-      roles: ['owner', 'admin', 'responder', 'viewer'],
-      note: 'Demo accounts exist only after running the seed script.',
+      roles: ["owner", "admin", "responder", "viewer"],
+      note: "Demo accounts exist only after running the seed script.",
     },
   });
 });

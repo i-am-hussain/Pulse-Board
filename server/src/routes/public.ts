@@ -1,20 +1,26 @@
-import { Router, type Request, type Response } from 'express';
-import { z } from 'zod';
+import { Router, type Request, type Response } from "express";
+import { z } from "zod";
 import {
   publicIncidentsQuerySchema,
   type Paginated,
   type PublicIncidentDetailDTO,
   type PublicIncidentSummaryDTO,
   type PublicStatusDTO,
-} from '../../../shared/index.ts';
-import { Incident, IncidentUpdate, Service, Workspace, type WorkspaceDoc } from '../models/index.ts';
-import { AppError, asyncHandler } from '../lib/errors.ts';
+} from "../../../shared/index.ts";
+import {
+  Incident,
+  IncidentUpdate,
+  Service,
+  Workspace,
+  type WorkspaceDoc,
+} from "../models/index.ts";
+import { AppError, asyncHandler } from "../lib/errors.ts";
 import {
   toPublicIncidentDetailDTO,
   toPublicIncidentSummaryDTO,
   toPublicServiceDTO,
-} from '../lib/serialize.ts';
-import { validate } from '../lib/validate.ts';
+} from "../lib/serialize.ts";
+import { validate } from "../lib/validate.ts";
 
 export const publicRouter = Router();
 
@@ -23,18 +29,21 @@ const slugParams = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Invalid status page slug')
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Invalid status page slug")
     .max(60),
 });
 
 const incidentParams = z.object({
   slug: slugParams.shape.slug,
-  incidentId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid incident id'),
+  incidentId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid incident id"),
 });
 
 async function findPublicWorkspace(slug: string): Promise<WorkspaceDoc> {
-  const workspace = await Workspace.findOne({ slug, publicStatusEnabled: true });
-  if (!workspace) throw new AppError(404, 'NOT_FOUND', 'Status page not found');
+  const workspace = await Workspace.findOne({
+    slug,
+    publicStatusEnabled: true,
+  });
+  if (!workspace) throw new AppError(404, "NOT_FOUND", "Status page not found");
   return workspace;
 }
 
@@ -46,8 +55,8 @@ async function publicServicesFor(workspaceId: unknown) {
 }
 
 publicRouter.get(
-  '/status/:slug',
-  validate('params', slugParams),
+  "/status/:slug",
+  validate("params", slugParams),
   asyncHandler(async (req: Request, res: Response) => {
     const { slug } = req.params as unknown as { slug: string };
     const workspace = await findPublicWorkspace(slug);
@@ -62,12 +71,15 @@ publicRouter.get(
 );
 
 publicRouter.get(
-  '/status/:slug/incidents',
-  validate('params', slugParams),
-  validate('query', publicIncidentsQuerySchema),
+  "/status/:slug/incidents",
+  validate("params", slugParams),
+  validate("query", publicIncidentsQuerySchema),
   asyncHandler(async (req: Request, res: Response) => {
     const { slug } = req.params as unknown as { slug: string };
-    const { page, pageSize } = req.query as unknown as { page: number; pageSize: number };
+    const { page, pageSize } = req.query as unknown as {
+      page: number;
+      pageSize: number;
+    };
     const workspace = await findPublicWorkspace(slug);
 
     const filter = { workspaceId: workspace._id, isPublic: true };
@@ -95,10 +107,13 @@ publicRouter.get(
 );
 
 publicRouter.get(
-  '/status/:slug/incidents/:incidentId',
-  validate('params', incidentParams),
+  "/status/:slug/incidents/:incidentId",
+  validate("params", incidentParams),
   asyncHandler(async (req: Request, res: Response) => {
-    const { slug, incidentId } = req.params as unknown as { slug: string; incidentId: string };
+    const { slug, incidentId } = req.params as unknown as {
+      slug: string;
+      incidentId: string;
+    };
     const workspace = await findPublicWorkspace(slug);
 
     const incident = await Incident.findOne({
@@ -106,18 +121,22 @@ publicRouter.get(
       workspaceId: workspace._id,
       isPublic: true,
     });
-    if (!incident) throw new AppError(404, 'NOT_FOUND', 'Incident not found');
+    if (!incident) throw new AppError(404, "NOT_FOUND", "Incident not found");
 
     const [services, updates] = await Promise.all([
       publicServicesFor(workspace._id),
       IncidentUpdate.find({
         incidentId: incident._id,
         workspaceId: workspace._id,
-        visibility: 'public',
+        visibility: "public",
       }).sort({ createdAt: 1, _id: 1 }),
     ]);
 
-    const payload: PublicIncidentDetailDTO = toPublicIncidentDetailDTO(incident, services, updates);
+    const payload: PublicIncidentDetailDTO = toPublicIncidentDetailDTO(
+      incident,
+      services,
+      updates,
+    );
     res.json({ data: payload });
   }),
 );

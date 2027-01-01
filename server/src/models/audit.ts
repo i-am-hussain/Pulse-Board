@@ -1,12 +1,12 @@
-import type { Types } from 'mongoose';
-import { AuditEvent } from '../models/index.ts';
-import { logger } from './logger.ts';
+import type { Types } from "mongoose";
+import { AuditEvent } from "../models/index.ts";
+import { logger } from "./logger.ts";
 
 interface AuditInput {
   workspaceId: Types.ObjectId | string;
   actorId: Types.ObjectId | string | null;
   action: string;
-  entityType: 'workspace' | 'service' | 'incident' | 'membership';
+  entityType: "workspace" | "service" | "incident" | "membership";
   entityId: string;
   metadata?: Record<string, unknown>;
 }
@@ -23,6 +23,8 @@ export async function recordAudit(input: AuditInput): Promise<void> {
       metadata: input.metadata ?? {},
     });
   } catch (err) {
-    logger.error('Failed to write audit event', { error: err instanceof Error ? err.message : String(err) });
+    logger.error("Failed to write audit event", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 }

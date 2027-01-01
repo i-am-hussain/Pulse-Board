@@ -83,7 +83,14 @@ workspacesRouter.patch(
     });
 
     const dto = toWorkspaceDTO(workspace, membership.role);
-    io?.to(WORKSPACE_ROOM(workspace._id.toString())).emit('workspace:updated', dto);
+    // Broadcast without the role: role is per user, and members may have different roles.
+    io?.to(WORKSPACE_ROOM(workspace._id.toString())).emit('workspace:updated', {
+      id: workspace._id.toString(),
+      name: workspace.name,
+      slug: workspace.slug,
+      publicStatusEnabled: workspace.publicStatusEnabled,
+      createdAt: new Date(workspace.createdAt).toISOString(),
+    });
     if (workspace.publicStatusEnabled) {
       emitPublicPing(io, workspace.slug);
       if (oldSlug !== workspace.slug) emitPublicPing(io, oldSlug);

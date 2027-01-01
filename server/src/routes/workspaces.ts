@@ -1,14 +1,20 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { Server } from 'socket.io';
-import { updateWorkspaceSchema, type AuditEventDTO, type MemberDTO, type Paginated } from '../../../shared/index.ts';
-import { AuditEvent, Membership, User, Workspace, type WorkspaceDoc } from '../models/index.ts';
+import {
+  updateWorkspaceSchema,
+  type AuditEventDTO,
+  type MemberDTO,
+  type Paginated,
+  type WorkspaceDTO,
+} from '../../../shared/index.ts';
+import { AuditEvent, Membership, User, Workspace } from '../models/index.ts';
 import { recordAudit } from '../models/audit.ts';
 import { AppError, asyncHandler } from '../lib/errors.ts';
 import { toAuditDTO, toMemberDTO, toWorkspaceDTO } from '../lib/serialize.ts';
 import { requireAuth, requireRole, requireWorkspace } from '../lib/session.ts';
 import { validate } from '../lib/validate.ts';
-import { emitPublicPing, emitWorkspace } from '../realtime/io.ts';
+import { emitPublicPing } from '../realtime/io.ts';
 import { PUBLIC_ROOM, WORKSPACE_ROOM } from '../../../shared/index.ts';
 
 export const workspacesRouter = Router();
@@ -35,7 +41,7 @@ workspacesRouter.get(
             const w = byId.get(m.workspaceId.toString());
             return w ? toWorkspaceDTO(w, m.role) : null;
           })
-          .filter(Boolean),
+          .filter((w): w is WorkspaceDTO => w !== null),
       },
     });
   }),
@@ -140,7 +146,3 @@ workspacesRouter.get(
     res.json({ data: payload });
   }),
 );
-
-// Small helper used by tests and services to keep workspace doc type referenced
-export type { WorkspaceDoc };
-export { emitWorkspace };

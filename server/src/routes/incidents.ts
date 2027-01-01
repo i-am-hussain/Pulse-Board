@@ -24,10 +24,8 @@ import { validate } from '../lib/validate.ts';
 import { emitPublicPing, emitWorkspace } from '../realtime/io.ts';
 import {
   buildIncidentDetail,
-  buildIncidentSummary,
   buildUpdateDTO,
   escapeRegExp,
-  loadServicesByIds,
   loadUsersByIds,
 } from '../services/incidents.ts';
 
@@ -209,8 +207,7 @@ incidentsRouter.patch(
     if (input.serviceIds !== undefined) {
       const serviceIds = parseServiceIds(input.serviceIds);
       await assertServicesInWorkspace(workspace._id.toString(), serviceIds);
-      incident.serviceIds = serviceIds.map((id) => new (incident.serviceIds[0]?.constructor ?? Object)(id));
-      // Use mongoose's ObjectId cast via a plain assignment that the schema casts.
+      // Mongoose casts the string ids to ObjectId on save.
       incident.serviceIds = serviceIds as unknown as IncidentDoc['serviceIds'];
     }
 
@@ -348,6 +345,3 @@ incidentsRouter.post(
     res.status(201).json({ data: { update: updateDto, incident: detail } });
   }),
 );
-
-// Re-export helpers for tests that simulate other flows
-export { buildIncidentSummary, loadServicesByIds };

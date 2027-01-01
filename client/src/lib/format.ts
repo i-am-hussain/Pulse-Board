@@ -121,7 +121,7 @@ export function overallStatus(services: Array<{ status: ServiceStatus }>): {
   const statuses = services.map((s) => s.status);
   if (statuses.includes("major_outage")) {
     const down = statuses.filter(
-      (s) => s.status === "major_outage" || s.status === "partial_outage",
+      (s) => s === "major_outage" || s === "partial_outage",
     ).length;
     return {
       label: `Major outage on ${down} of ${services.length} services`,

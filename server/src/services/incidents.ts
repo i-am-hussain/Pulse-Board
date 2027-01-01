@@ -4,7 +4,6 @@ import type {
   IncidentUpdateDTO,
 } from "../../../shared/index.ts";
 import {
-  Incident,
   IncidentUpdate,
   Service,
   User,

@@ -73,7 +73,6 @@ export function useWorkspaceSocket(
       socket?.disconnect();
     };
     // Re-join only when the workspace changes; handlers are read from refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId]);
 }
 

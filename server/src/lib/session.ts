@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
+import type { HydratedDocument } from "mongoose";
 import { env } from "../config/env.ts";
 import {
   Membership,
@@ -12,7 +13,6 @@ import {
   type WorkspaceDoc,
 } from "../models/index.ts";
 import { AppError } from "./errors.ts";
-import { parseCookieHeader } from "./cookies.ts";
 import { hasRole, type Role } from "../../../shared/index.ts";
 
 export const SESSION_COOKIE = "pb_session";
@@ -70,8 +70,8 @@ export function clearSessionCookies(res: Response) {
 export async function resolveSessionFromToken(
   token: string | undefined | null,
 ): Promise<{
-  user: UserDoc;
-  session: SessionDoc;
+  user: HydratedDocument<UserDoc>;
+  session: HydratedDocument<SessionDoc>;
 } | null> {
   if (!token) return null;
   const session = await Session.findOne({
@@ -160,7 +160,7 @@ export async function requireWorkspace(
       return;
     }
     const requestedId = req.get("x-workspace-id");
-    let membership: MembershipDoc | null = null;
+    let membership: HydratedDocument<MembershipDoc> | null = null;
 
     if (requestedId) {
       if (!/^[a-f\d]{24}$/i.test(requestedId)) {
@@ -248,8 +248,11 @@ export function requireRole(minimum: Role) {
   };
 }
 
-export type AuthContext = { user: UserDoc; session: SessionDoc };
+export type AuthContext = {
+  user: HydratedDocument<UserDoc>;
+  session: HydratedDocument<SessionDoc>;
+};
 export type WorkspaceContext = {
-  workspace: WorkspaceDoc;
-  membership: MembershipDoc;
+  workspace: HydratedDocument<WorkspaceDoc>;
+  membership: HydratedDocument<MembershipDoc>;
 };

@@ -77,7 +77,6 @@ export async function seedDatabase(
   const owner = usersByRole.owner!;
   const admin = usersByRole.admin!;
   const responder = usersByRole.responder!;
-  const viewer = usersByRole.viewer!;
 
   const workspace = await Workspace.create({
     name: DEMO_WORKSPACE_NAME,
@@ -93,7 +92,7 @@ export async function seedDatabase(
     });
   }
 
-  const [api, webApp, worker, billing, analytics] = await Service.create([
+  const [api, webApp, worker, , analytics] = await Service.create([
     {
       workspaceId: workspace._id,
       name: "API Gateway",

@@ -1,0 +1,31 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      NODE_ENV: production
+      PORT: '4000'
+      MONGODB_URI: mongodb://mongo:27017/pulseboard
+      # Same-origin deployment: the Express server also serves the built client.
+      CLIENT_ORIGIN: http://localhost:4000
+      COOKIE_SECURE: 'false'
+      SESSION_TTL_DAYS: '7'
+      LOG_LEVEL: info
+      # Optional: password for the development-only demo seed.
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-DemoPassw0rd!}
+    ports:
+      - '4000:4000'
+    command: ['node_modules/.bin/tsx', 'server/src/index.ts']
+
+volumes:
+  mongo-data:

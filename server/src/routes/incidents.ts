@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import type { HydratedDocument } from "mongoose";
 import type { Server } from "socket.io";
 import { z } from "zod";
 import {
@@ -64,7 +65,7 @@ async function assertServicesInWorkspace(
 async function findIncidentInWorkspace(
   workspaceId: string,
   incidentId: string,
-): Promise<IncidentDoc> {
+): Promise<HydratedDocument<IncidentDoc>> {
   const incident = await Incident.findOne({ _id: incidentId, workspaceId });
   if (!incident) throw new AppError(404, "NOT_FOUND", "Incident not found");
   return incident;

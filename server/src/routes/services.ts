@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import type { HydratedDocument } from "mongoose";
 import type { Server } from "socket.io";
 import { z } from "zod";
 import {
@@ -91,7 +92,7 @@ servicesRouter.patch(
     const { serviceId } = req.params as unknown as { serviceId: string };
     const input = req.body as z.infer<typeof updateServiceSchema>;
 
-    const service: ServiceDoc | null = await Service.findOne({
+    const service: HydratedDocument<ServiceDoc> | null = await Service.findOne({
       _id: serviceId,
       workspaceId: workspace._id,
     });
@@ -172,7 +173,7 @@ servicesRouter.delete(
     const io = req.app.get("io") as Server | undefined;
     const { serviceId } = req.params as unknown as { serviceId: string };
 
-    const service: ServiceDoc | null = await Service.findOne({
+    const service: HydratedDocument<ServiceDoc> | null = await Service.findOne({
       _id: serviceId,
       workspaceId: workspace._id,
     });

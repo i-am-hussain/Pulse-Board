@@ -61,7 +61,6 @@ const envSchema = z.object({
 
 const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
-  // eslint-disable-next-line no-console
   console.error(
     "Invalid environment configuration:",
     parsed.error.flatten().fieldErrors,
@@ -71,7 +70,6 @@ if (!parsed.success) {
 
 const raw = parsed.data;
 if (raw.NODE_ENV === "production" && !raw.MONGODB_URI) {
-  // eslint-disable-next-line no-console
   console.error("MONGODB_URI must be set in production");
   process.exit(1);
 }

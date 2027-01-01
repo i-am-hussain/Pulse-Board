@@ -1,6 +1,6 @@
 import type { Types } from "mongoose";
 import { AuditEvent } from "../models/index.ts";
-import { logger } from "./logger.ts";
+import { logger } from "../lib/logger.ts";
 
 interface AuditInput {
   workspaceId: Types.ObjectId | string;

@@ -12,7 +12,7 @@ import type {
   ServiceDTO,
   UserDTO,
   WorkspaceDTO,
-} from '../../../shared/index.ts';
+} from "../../../shared/index.ts";
 import type {
   AuditEventDoc,
   IncidentDoc,
@@ -21,9 +21,10 @@ import type {
   ServiceDoc,
   UserDoc,
   WorkspaceDoc,
-} from '../models/index.ts';
+} from "../models/index.ts";
 
-const iso = (d: Date | null | undefined): string | null => (d ? new Date(d).toISOString() : null);
+const iso = (d: Date | null | undefined): string | null =>
+  d ? new Date(d).toISOString() : null;
 
 export function toUserDTO(user: UserDoc | null | undefined): UserDTO | null {
   if (!user) return null;
@@ -41,7 +42,10 @@ export function toWorkspaceDTO(ws: WorkspaceDoc, role: Role): WorkspaceDTO {
   };
 }
 
-export function toMemberDTO(membership: MembershipDoc, user: UserDoc): MemberDTO {
+export function toMemberDTO(
+  membership: MembershipDoc,
+  user: UserDoc,
+): MemberDTO {
   return {
     userId: user._id.toString(),
     name: user.name,
@@ -55,7 +59,7 @@ export function toServiceDTO(s: ServiceDoc): ServiceDTO {
   return {
     id: s._id.toString(),
     name: s.name,
-    description: s.description ?? '',
+    description: s.description ?? "",
     displayOrder: s.displayOrder ?? 0,
     isPublic: s.isPublic,
     status: s.status,
@@ -82,7 +86,11 @@ export function toIncidentDTO(
     isPublic: inc.isPublic,
     services: inc.serviceIds.map((sid) => {
       const s = byId.get(sid.toString());
-      return { id: sid.toString(), name: s?.name ?? 'Removed service', status: s?.status ?? 'operational' };
+      return {
+        id: sid.toString(),
+        name: s?.name ?? "Removed service",
+        status: s?.status ?? "operational",
+      };
     }),
     createdBy: toUserDTO(creator),
     createdAt: new Date(inc.createdAt).toISOString(),
@@ -101,7 +109,9 @@ export function toUpdateDTO(
     incidentId: u.incidentId.toString(),
     message: u.message,
     visibility: u.visibility,
-    statusChange: u.statusChange ? { from: u.statusChange.from, to: u.statusChange.to } : null,
+    statusChange: u.statusChange
+      ? { from: u.statusChange.from, to: u.statusChange.to }
+      : null,
     author: toUserDTO(author),
     createdAt: new Date(u.createdAt).toISOString(),
   };
@@ -120,7 +130,10 @@ export function toIncidentDetailDTO(
   };
 }
 
-export function toAuditDTO(a: AuditEventDoc, actor: UserDoc | null): AuditEventDTO {
+export function toAuditDTO(
+  a: AuditEventDoc,
+  actor: UserDoc | null,
+): AuditEventDTO {
   return {
     id: a._id.toString(),
     action: a.action,
@@ -141,7 +154,7 @@ export function toPublicServiceDTO(s: ServiceDoc): PublicServiceDTO {
   return {
     id: s._id.toString(),
     name: s.name,
-    description: s.description ?? '',
+    description: s.description ?? "",
     displayOrder: s.displayOrder ?? 0,
     status: s.status,
   };
@@ -171,11 +184,15 @@ export function toPublicIncidentSummaryDTO(
   };
 }
 
-export function toPublicUpdateDTO(u: IncidentUpdateDoc): PublicIncidentUpdateDTO {
+export function toPublicUpdateDTO(
+  u: IncidentUpdateDoc,
+): PublicIncidentUpdateDTO {
   return {
     id: u._id.toString(),
     message: u.message,
-    statusChange: u.statusChange ? { from: u.statusChange.from, to: u.statusChange.to } : null,
+    statusChange: u.statusChange
+      ? { from: u.statusChange.from, to: u.statusChange.to }
+      : null,
     createdAt: new Date(u.createdAt).toISOString(),
   };
 }

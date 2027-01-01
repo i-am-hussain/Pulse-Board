@@ -14,7 +14,7 @@ services:
       - mongo
     environment:
       NODE_ENV: production
-      PORT: '4000'
+      API_PORT: '4000'
       MONGODB_URI: mongodb://mongo:27017/pulseboard
       # Same-origin deployment: the Express server also serves the built client.
       CLIENT_ORIGIN: http://localhost:4000

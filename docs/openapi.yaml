@@ -1,0 +1,492 @@
+openapi: 3.0.3
+info:
+  title: Pulseboard API
+  version: 1.0.0
+  description: >
+    Incident management and public status API. All routes are under /api/v1.
+    Session auth uses the HttpOnly `pb_session` cookie. State-changing requests
+    with a session must send the `X-CSRF-Token` header with the value of the
+    `pb_csrf` cookie. Workspace routes accept an optional `X-Workspace-Id` header;
+    membership is always verified on the server.
+servers:
+  - url: http://localhost:4000
+security:
+  - sessionCookie: []
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: pb_session
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  details: { type: array, items: { type: object } }
+  schemas:
+    Role:
+      type: string
+      enum: [owner, admin, responder, viewer]
+    ServiceStatus:
+      type: string
+      enum: [operational, degraded, partial_outage, major_outage, maintenance]
+    IncidentSeverity:
+      type: string
+      enum: [minor, major, critical]
+    IncidentStatus:
+      type: string
+      enum: [investigating, identified, monitoring, resolved]
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+    Workspace:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        slug: { type: string }
+        publicStatusEnabled: { type: boolean }
+        role: { $ref: '#/components/schemas/Role' }
+        createdAt: { type: string, format: date-time }
+    Service:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        displayOrder: { type: integer }
+        isPublic: { type: boolean }
+        status: { $ref: '#/components/schemas/ServiceStatus' }
+        archivedAt: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Incident:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        severity: { $ref: '#/components/schemas/IncidentSeverity' }
+        status: { $ref: '#/components/schemas/IncidentStatus' }
+        isPublic: { type: boolean }
+        services:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              status: { $ref: '#/components/schemas/ServiceStatus' }
+        createdBy: { $ref: '#/components/schemas/User' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        resolvedAt: { type: string, nullable: true }
+        updateCount: { type: integer }
+    IncidentDetail:
+      allOf:
+        - $ref: '#/components/schemas/Incident'
+        - type: object
+          properties:
+            updates:
+              type: array
+              items: { $ref: '#/components/schemas/IncidentUpdate' }
+    IncidentUpdate:
+      type: object
+      properties:
+        id: { type: string }
+        incidentId: { type: string }
+        message: { type: string }
+        visibility: { type: string, enum: [public, internal] }
+        statusChange:
+          nullable: true
+          type: object
+          properties:
+            from: { $ref: '#/components/schemas/IncidentStatus' }
+            to: { $ref: '#/components/schemas/IncidentStatus' }
+        author: { $ref: '#/components/schemas/User' }
+        createdAt: { type: string, format: date-time }
+    PublicService:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        displayOrder: { type: integer }
+        status: { $ref: '#/components/schemas/ServiceStatus' }
+    PublicIncidentSummary:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        severity: { $ref: '#/components/schemas/IncidentSeverity' }
+        status: { $ref: '#/components/schemas/IncidentStatus' }
+        affectedServices:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        resolvedAt: { type: string, nullable: true }
+    PublicIncidentDetail:
+      allOf:
+        - $ref: '#/components/schemas/PublicIncidentSummary'
+        - type: object
+          properties:
+            updates:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  message: { type: string }
+                  statusChange:
+                    nullable: true
+                    type: object
+                    properties:
+                      from: { $ref: '#/components/schemas/IncidentStatus' }
+                      to: { $ref: '#/components/schemas/IncidentStatus' }
+                  createdAt: { type: string, format: date-time }
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses:
+        '200': { description: OK }
+  /api/v1/auth/register:
+    post:
+      summary: Create an account and a workspace (caller becomes owner)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, workspaceName]
+              properties:
+                name: { type: string, maxLength: 80 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 10 }
+                workspaceName: { type: string, minLength: 2, maxLength: 80 }
+      responses:
+        '201':
+          description: Created; sets pb_session (HttpOnly) and pb_csrf cookies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user: { $ref: '#/components/schemas/User' }
+                      workspace: { $ref: '#/components/schemas/Workspace' }
+                      csrfToken: { type: string }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/auth/login:
+    post:
+      summary: Sign in (rate limited)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Signed in; sets cookies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user: { $ref: '#/components/schemas/User' }
+                      workspace:
+                        allOf: [{ $ref: '#/components/schemas/Workspace' }]
+                        nullable: true
+                      csrfToken: { type: string }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/auth/logout:
+    post:
+      summary: Sign out and delete the server session
+      responses:
+        '200': { description: Signed out }
+  /api/v1/auth/me:
+    get:
+      summary: Current user, workspace and CSRF token
+      responses:
+        '200': { description: Current session }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v1/workspaces/current:
+    get:
+      summary: Current workspace and all workspaces of the caller
+      responses:
+        '200': { description: Workspace list }
+    patch:
+      summary: Update workspace settings (admin+)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                slug: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+                publicStatusEnabled: { type: boolean }
+      responses:
+        '200': { description: Updated workspace }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/workspaces/current/members:
+    get:
+      summary: List workspace members (any member)
+      responses:
+        '200': { description: Members }
+  /api/v1/workspaces/current/audit:
+    get:
+      summary: Audit history (admin+)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 20, maximum: 50 } }
+      responses:
+        '200': { description: Paginated audit events }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/services:
+    get:
+      summary: List services (any member)
+      parameters:
+        - { name: includeArchived, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200': { description: Service list }
+    post:
+      summary: Create a service (admin+)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                displayOrder: { type: integer }
+                isPublic: { type: boolean }
+                status: { $ref: '#/components/schemas/ServiceStatus' }
+      responses:
+        '201': { description: Created service }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/services/{serviceId}:
+    patch:
+      summary: Update a service or its status (responder+)
+      parameters:
+        - { name: serviceId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+                displayOrder: { type: integer }
+                isPublic: { type: boolean }
+                status: { $ref: '#/components/schemas/ServiceStatus' }
+      responses:
+        '200': { description: Updated service }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Archive a service (admin+). Archived services stay in incident history.
+      parameters:
+        - { name: serviceId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Archived service }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/incidents:
+    get:
+      summary: List incidents (any member) with filters and pagination
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/IncidentStatus' } }
+        - { name: severity, in: query, schema: { $ref: '#/components/schemas/IncidentSeverity' } }
+        - { name: serviceId, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive title search }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 20, maximum: 50 } }
+      responses:
+        '200': { description: Paginated incident summaries }
+    post:
+      summary: Create an incident (responder+)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, summary, severity]
+              properties:
+                title: { type: string }
+                summary: { type: string }
+                severity: { $ref: '#/components/schemas/IncidentSeverity' }
+                serviceIds: { type: array, items: { type: string } }
+                isPublic: { type: boolean, default: true }
+      responses:
+        '201': { description: Created incident with timeline }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/v1/incidents/{incidentId}:
+    get:
+      summary: Incident detail with the full internal timeline (any member)
+      parameters:
+        - { name: incidentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Incident detail }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Update incident fields and/or move status (responder+). Forward-only lifecycle.
+      parameters:
+        - { name: incidentId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                summary: { type: string }
+                severity: { $ref: '#/components/schemas/IncidentSeverity' }
+                status: { $ref: '#/components/schemas/IncidentStatus' }
+                serviceIds: { type: array, items: { type: string } }
+                isPublic: { type: boolean }
+      responses:
+        '200': { description: Updated incident detail }
+        '400':
+          description: Validation error or INVALID_TRANSITION
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code: { type: string, example: INVALID_TRANSITION }
+                      message: { type: string }
+  /api/v1/incidents/{incidentId}/updates:
+    post:
+      summary: Add a timeline update, optionally with a status change (responder+)
+      parameters:
+        - { name: incidentId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string }
+                visibility: { type: string, enum: [public, internal], default: public }
+                status: { $ref: '#/components/schemas/IncidentStatus' }
+      responses:
+        '201': { description: Created update and updated incident }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/v1/public/status/{slug}:
+    get:
+      summary: Public services and workspace name for a status page
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Public status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      workspace:
+                        type: object
+                        properties:
+                          name: { type: string }
+                          slug: { type: string }
+                      services:
+                        type: array
+                        items: { $ref: '#/components/schemas/PublicService' }
+                      generatedAt: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/public/status/{slug}/incidents:
+    get:
+      summary: Paginated public incident history
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 10, maximum: 50 } }
+      responses:
+        '200':
+          description: Paginated public incident summaries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/PublicIncidentSummary' }
+                      page: { type: integer }
+                      pageSize: { type: integer }
+                      total: { type: integer }
+                      totalPages: { type: integer }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/public/status/{slug}/incidents/{incidentId}:
+    get:
+      summary: Public incident detail (public updates only)
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: incidentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Public incident detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PublicIncidentDetail' }
+        '404': { $ref: '#/components/responses/Error' }

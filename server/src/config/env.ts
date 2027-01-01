@@ -4,10 +4,8 @@ import { z } from "zod";
 
 // Minimal .env loader (no dependency). Existing process.env values win.
 function loadDotEnv() {
-  const candidates = [
-    path.resolve(process.cwd(), ".env"),
-    path.resolve(process.cwd(), "..", ".env"),
-  ];
+  // Only the project's own .env. Never read parent folders (another project may own those).
+  const candidates = [path.resolve(process.cwd(), ".env")];
   for (const file of candidates) {
     if (!fs.existsSync(file)) continue;
     try {
@@ -45,7 +43,8 @@ const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
-  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  // API_PORT (not PORT) so an inherited shell PORT for another tool cannot break startup.
+  API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   MONGODB_URI: z
     .string()
     .trim()

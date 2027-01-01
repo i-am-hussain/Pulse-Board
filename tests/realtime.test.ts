@@ -192,6 +192,8 @@ describe("Real-time updates with Socket.IO", () => {
     expect(badAck).toEqual({ ok: false, error: "NOT_FOUND" });
 
     // Create a public incident and add an internal-only note.
+    // Register the listener before the HTTP call so the event cannot be missed.
+    const createdPing = waitForEvent(publicSocket, "public:status:changed");
     const createRes = await owner.client.post(
       "/incidents",
       {
@@ -203,7 +205,7 @@ describe("Real-time updates with Socket.IO", () => {
       { "X-Workspace-Id": owner.workspace.id },
     );
     const incidentId = createRes.body.data.incident.id;
-    await waitForEvent(publicSocket, "public:status:changed");
+    await createdPing;
 
     received.length = 0;
 

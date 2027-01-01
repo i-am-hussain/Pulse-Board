@@ -37,10 +37,21 @@ async function main() {
   app.set("io", io);
 
   const host = env.isProduction ? "0.0.0.0" : "127.0.0.1";
-  server.listen(env.PORT, host, () => {
+  server.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+      logger.error(
+        `Port ${env.API_PORT} is already in use. Set API_PORT in .env to a free port and try again.`,
+      );
+    } else {
+      logger.error("HTTP server error", { error: err.message });
+    }
+    process.exit(1);
+  });
+
+  server.listen(env.API_PORT, host, () => {
     logger.info("Pulseboard API is running", {
       host,
-      port: env.PORT,
+      port: env.API_PORT,
       env: env.NODE_ENV,
       allowedOrigins: env.CLIENT_ORIGINS,
       database: usingMemoryDb ? "in-memory (temporary)" : "MONGODB_URI",

@@ -1,4 +1,4 @@
-import type { AuthContext, WorkspaceContext } from '../lib/session.ts';
+import type { AuthContext, WorkspaceContext } from "../lib/session.ts";
 
 declare global {
   namespace Express {

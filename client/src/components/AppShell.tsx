@@ -1,22 +1,23 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.tsx';
-import { ROLE_LABELS } from '../lib/format.ts';
-import { Badge } from './ui.tsx';
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.tsx";
+import { ROLE_LABELS } from "../lib/format.ts";
+import { Badge } from "./ui.tsx";
 
 const NAV_ITEMS = [
-  { to: '/app', label: 'Overview', end: true },
-  { to: '/app/incidents', label: 'Incidents', end: false },
-  { to: '/app/services', label: 'Services', end: false },
-  { to: '/app/settings', label: 'Settings', end: false },
+  { to: "/app", label: "Overview", end: true },
+  { to: "/app/incidents", label: "Incidents", end: false },
+  { to: "/app/services", label: "Services", end: false },
+  { to: "/app/settings", label: "Settings", end: false },
 ];
 
 export function AppShell() {
-  const { user, workspace, role, workspaces, logout, selectWorkspace } = useAuth();
+  const { user, workspace, role, workspaces, logout, selectWorkspace } =
+    useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login', { replace: true });
+    navigate("/login", { replace: true });
   };
 
   if (!workspace) {
@@ -24,7 +25,10 @@ export function AppShell() {
       <div className="full-page">
         <div className="card narrow-card">
           <h1>No workspace yet</h1>
-          <p>Your account does not belong to a workspace. Sign out and create a new account with a workspace.</p>
+          <p>
+            Your account does not belong to a workspace. Sign out and create a
+            new account with a workspace.
+          </p>
           <button type="button" className="btn" onClick={handleLogout}>
             Sign out
           </button>
@@ -72,7 +76,9 @@ export function AppShell() {
               key={item.to}
               to={item.to}
               end={item.end}
-              className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}
+              className={({ isActive }) =>
+                `nav-link${isActive ? " nav-link-active" : ""}`
+              }
             >
               {item.label}
             </NavLink>
@@ -81,7 +87,12 @@ export function AppShell() {
 
         <div className="sidebar-footer">
           {workspace.publicStatusEnabled ? (
-            <a className="sidebar-link" href={`/status/${workspace.slug}`} target="_blank" rel="noreferrer">
+            <a
+              className="sidebar-link"
+              href={`/status/${workspace.slug}`}
+              target="_blank"
+              rel="noreferrer"
+            >
               Public status page ↗
             </a>
           ) : (
@@ -91,7 +102,11 @@ export function AppShell() {
             <span className="user-name">{user?.name}</span>
             <span className="user-email">{user?.email}</span>
           </div>
-          <button type="button" className="btn btn-dark btn-small" onClick={() => void handleLogout()}>
+          <button
+            type="button"
+            className="btn btn-dark btn-small"
+            onClick={() => void handleLogout()}
+          >
             Sign out
           </button>
         </div>

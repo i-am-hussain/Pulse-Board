@@ -1,6 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Role, UserDTO, WorkspaceDTO } from '../../../shared/index.ts';
-import { api, ApiError, setActiveWorkspaceId } from '../lib/api.ts';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Role, UserDTO, WorkspaceDTO } from "../../../shared/index.ts";
+import { api, ApiError, setActiveWorkspaceId } from "../lib/api.ts";
 
 interface LoginInput {
   email: string;
@@ -46,7 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadWorkspaceList = useCallback(async () => {
     try {
-      const data = await api<{ workspace: WorkspaceDTO; workspaces: WorkspaceDTO[] }>('/workspaces/current');
+      const data = await api<{
+        workspace: WorkspaceDTO;
+        workspaces: WorkspaceDTO[];
+      }>("/workspaces/current");
       setWorkspace(data.workspace);
       setWorkspaces(data.workspaces ?? [data.workspace]);
       setActiveWorkspaceId(data.workspace.id);
@@ -73,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const data = await api<AuthResponse>('/auth/me');
+      const data = await api<AuthResponse>("/auth/me");
       setUser(data.user);
       setWorkspace(data.workspace);
       if (data.workspace) {
@@ -83,7 +95,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setWorkspaces([]);
       }
     } catch (err) {
-      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+      if (
+        err instanceof ApiError &&
+        (err.status === 401 || err.status === 403)
+      ) {
         setUser(null);
         setWorkspace(null);
         setWorkspaces([]);
@@ -96,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const data = await api<AuthResponse>('/auth/me');
+        const data = await api<AuthResponse>("/auth/me");
         if (cancelled) return;
         setUser(data.user);
         setWorkspace(data.workspace);
@@ -117,7 +132,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (input: LoginInput) => {
-      const data = await api<AuthResponse>('/auth/login', { method: 'POST', body: input });
+      const data = await api<AuthResponse>("/auth/login", {
+        method: "POST",
+        body: input,
+      });
       await applyAuth(data);
       return data.workspace;
     },
@@ -126,7 +144,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (input: RegisterInput) => {
-      const data = await api<AuthResponse>('/auth/register', { method: 'POST', body: input });
+      const data = await api<AuthResponse>("/auth/register", {
+        method: "POST",
+        body: input,
+      });
       await applyAuth(data);
       return data.workspace;
     },
@@ -135,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await api('/auth/logout', { method: 'POST' });
+      await api("/auth/logout", { method: "POST" });
     } finally {
       setUser(null);
       setWorkspace(null);
@@ -147,7 +168,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const selectWorkspace = useCallback(async (workspaceId: string) => {
     setActiveWorkspaceId(workspaceId);
     try {
-      const data = await api<{ workspace: WorkspaceDTO; workspaces: WorkspaceDTO[] }>('/workspaces/current');
+      const data = await api<{
+        workspace: WorkspaceDTO;
+        workspaces: WorkspaceDTO[];
+      }>("/workspaces/current");
       setWorkspace(data.workspace);
       setWorkspaces(data.workspaces ?? [data.workspace]);
     } catch {
@@ -157,7 +181,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyWorkspace = useCallback((ws: WorkspaceDTO) => {
     setWorkspace(ws);
-    setWorkspaces((prev) => prev.map((w) => (w.id === ws.id ? { ...w, ...ws } : w)));
+    setWorkspaces((prev) =>
+      prev.map((w) => (w.id === ws.id ? { ...w, ...ws } : w)),
+    );
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -174,7 +200,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       selectWorkspace,
       applyWorkspace,
     }),
-    [loading, user, workspace, workspaces, login, register, logout, refresh, selectWorkspace, applyWorkspace],
+    [
+      loading,
+      user,
+      workspace,
+      workspaces,
+      login,
+      register,
+      logout,
+      refresh,
+      selectWorkspace,
+      applyWorkspace,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -182,6 +219,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 }

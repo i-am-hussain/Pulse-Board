@@ -1,5 +1,9 @@
-import type { ReactNode } from 'react';
-import type { IncidentSeverity, IncidentStatus, ServiceStatus } from '../../../shared/index.ts';
+import type { ReactNode } from "react";
+import type {
+  IncidentSeverity,
+  IncidentStatus,
+  ServiceStatus,
+} from "../../../shared/index.ts";
 import {
   INCIDENT_STATUS_LABELS,
   INCIDENT_STATUS_TONE,
@@ -7,13 +11,13 @@ import {
   SEVERITY_TONE,
   SERVICE_STATUS_LABELS,
   SERVICE_STATUS_TONE,
-} from '../lib/format.ts';
+} from "../lib/format.ts";
 
 export function Badge({
-  tone = 'neutral',
+  tone = "neutral",
   children,
 }: {
-  tone?: 'ok' | 'warn' | 'danger' | 'info' | 'neutral' | 'accent';
+  tone?: "ok" | "warn" | "danger" | "info" | "neutral" | "accent";
   children: ReactNode;
 }) {
   return <span className={`badge badge-${tone}`}>{children}</span>;
@@ -22,21 +26,30 @@ export function Badge({
 export function ServiceStatusBadge({ status }: { status: ServiceStatus }) {
   return (
     <Badge tone={SERVICE_STATUS_TONE[status]}>
-      <span className={`dot dot-${SERVICE_STATUS_TONE[status]}`} aria-hidden="true" />
+      <span
+        className={`dot dot-${SERVICE_STATUS_TONE[status]}`}
+        aria-hidden="true"
+      />
       {SERVICE_STATUS_LABELS[status]}
     </Badge>
   );
 }
 
 export function IncidentStatusBadge({ status }: { status: IncidentStatus }) {
-  return <Badge tone={INCIDENT_STATUS_TONE[status]}>{INCIDENT_STATUS_LABELS[status]}</Badge>;
+  return (
+    <Badge tone={INCIDENT_STATUS_TONE[status]}>
+      {INCIDENT_STATUS_LABELS[status]}
+    </Badge>
+  );
 }
 
 export function SeverityBadge({ severity }: { severity: IncidentSeverity }) {
-  return <Badge tone={SEVERITY_TONE[severity]}>{SEVERITY_LABELS[severity]}</Badge>;
+  return (
+    <Badge tone={SEVERITY_TONE[severity]}>{SEVERITY_LABELS[severity]}</Badge>
+  );
 }
 
-export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+export function LoadingState({ label = "Loading…" }: { label?: string }) {
   return (
     <div className="state state-loading" role="status" aria-live="polite">
       <span className="spinner" aria-hidden="true" />
@@ -45,7 +58,13 @@ export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   );
 }
 
-export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorBanner({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
   return (
     <div className="banner banner-error" role="alert">
       <span>{message}</span>
@@ -138,7 +157,12 @@ export function Pagination({
   if (totalPages <= 1) return null;
   return (
     <nav className="pagination" aria-label="Pagination">
-      <button type="button" className="btn btn-small" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+      <button
+        type="button"
+        className="btn btn-small"
+        disabled={page <= 1}
+        onClick={() => onChange(page - 1)}
+      >
         ← Previous
       </button>
       <span className="pagination-info">
@@ -156,6 +180,12 @@ export function Pagination({
   );
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Card({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return <section className={`card ${className}`.trim()}>{children}</section>;
 }

@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
-import { io, type Socket } from 'socket.io-client';
-import { socketOrigin } from './api.ts';
+import { useEffect, useRef } from "react";
+import { io, type Socket } from "socket.io-client";
+import { socketOrigin } from "./api.ts";
 
 type EventHandler = (payload: unknown) => void;
 
@@ -26,31 +26,38 @@ export function useWorkspaceSocket(
     let socket: Socket | null = null;
 
     const join = () => {
-      socket?.emit('workspace:join', { workspaceId }, (ack: { ok: boolean }) => {
-        if (!ack?.ok && !disposed) {
-          // Membership may have changed; fall back to an API refetch next time.
-          resyncRef.current?.();
-        }
-      });
+      socket?.emit(
+        "workspace:join",
+        { workspaceId },
+        (ack: { ok: boolean }) => {
+          if (!ack?.ok && !disposed) {
+            // Membership may have changed; fall back to an API refetch next time.
+            resyncRef.current?.();
+          }
+        },
+      );
     };
 
     try {
-      socket = io(socketOrigin(), { withCredentials: true, transports: ['websocket', 'polling'] });
+      socket = io(socketOrigin(), {
+        withCredentials: true,
+        transports: ["websocket", "polling"],
+      });
     } catch {
       return;
     }
 
     const eventNames = Object.keys(eventsRef.current);
 
-    socket.on('connect', () => {
+    socket.on("connect", () => {
       join();
       if (hasConnected) resyncRef.current?.();
       hasConnected = true;
     });
-    socket.on('disconnect', () => {
+    socket.on("disconnect", () => {
       // socket.io reconnects automatically; the connect handler triggers a resync.
     });
-    socket.io.on('reconnect', () => {
+    socket.io.on("reconnect", () => {
       join();
     });
 
@@ -71,7 +78,10 @@ export function useWorkspaceSocket(
 }
 
 /** Subscribe to a public status page room. Only receives a ping; refetch canonical public data. */
-export function usePublicStatusSocket(slug: string | undefined, onChange: () => void) {
+export function usePublicStatusSocket(
+  slug: string | undefined,
+  onChange: () => void,
+) {
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
 
@@ -80,23 +90,23 @@ export function usePublicStatusSocket(slug: string | undefined, onChange: () => 
     let disposed = false;
     let socket: Socket | null = null;
     try {
-      socket = io(socketOrigin(), { transports: ['websocket', 'polling'] });
+      socket = io(socketOrigin(), { transports: ["websocket", "polling"] });
     } catch {
       return;
     }
 
     const join = () => {
-      socket?.emit('public:join', { slug }, () => undefined);
+      socket?.emit("public:join", { slug }, () => undefined);
     };
 
-    socket.on('connect', join);
-    socket.on('public:status:changed', () => {
+    socket.on("connect", join);
+    socket.on("public:status:changed", () => {
       if (!disposed) changeRef.current();
     });
-    socket.on('public:status:disabled', () => {
+    socket.on("public:status:disabled", () => {
       if (!disposed) changeRef.current();
     });
-    socket.io.on('reconnect', () => {
+    socket.io.on("reconnect", () => {
       join();
       if (!disposed) changeRef.current();
     });
